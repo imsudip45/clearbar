@@ -31,7 +31,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 - **Start with Windows:** off unless you switch it on: right-click the bar, *Start with Windows*.
 - **Remove:** switch *Start with Windows* off if you use it, quit, then delete the folder.
 
-There is no ready-made download yet, on purpose: Windows warns about programs that are not signed. A version for the Microsoft Store is being prepared.
+There is no ready-made download yet, on purpose: Windows warns about programs that are not signed. A version for the Microsoft Store is [being prepared](store/README.md).
 
 ## What it does
 
@@ -94,6 +94,10 @@ Where graphics are weak or missing, or Windows' transparency effects are off, cl
 - It shows on the main screen only.
 - Store apps pinned to the Windows taskbar are not copied over. Open one, right-click it on the bar and choose *Pin*.
 - No list of notifications. Pop-ups come from Windows as always, also while the taskbar is replaced; they appear just above the bar.
+
+## Privacy
+
+clearbar collects and sends nothing: [PRIVACY.md](PRIVACY.md).
 
 ## Contributing
 

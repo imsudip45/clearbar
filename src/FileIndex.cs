@@ -12,7 +12,7 @@ internal static class FileIndex
     private static volatile Entry[] _all = Array.Empty<Entry>();
     private static DateTime _asOf = DateTime.MinValue;
     private static int _busy;
-    private static readonly string Cache = System.IO.Path.Combine(AppContext.BaseDirectory, "files.cache");
+    private static readonly string Cache = System.IO.Path.Combine(Packaged.Folder, "files.cache");
     private static readonly string[] Skipped = { @"\node_modules\", @"\.git\", @"\AppData\", @"\$Recycle.Bin\", @"\__pycache__\", @"\site-packages\", @"\Start Menu\" };
     private static readonly string[] Noisy = { @"\obj\", @"\bin\", @"\build\", @"\dist\", @"\vendor\", @"\.", @"\Program Files", @"\ProgramData\", @"\Windows\" };
 

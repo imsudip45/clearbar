@@ -33,6 +33,6 @@ internal static class Log
     private static readonly object Gate = new();
     public static void Write(string where, Exception e)
     {
-        try { lock (Gate) File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "clearbar.log"), $"{DateTime.Now:s} {where}: {e}\n"); } catch { }
+        try { lock (Gate) File.AppendAllText(Path.Combine(Packaged.Folder, "clearbar.log"), $"{DateTime.Now:s} {where}: {e}\n"); } catch { }
     }
 }

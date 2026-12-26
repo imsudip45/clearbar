@@ -33,7 +33,7 @@ public sealed class AppItem : INotifyPropertyChanged
 /// <summary>Keeps the list of programs in step with the open windows.</summary>
 internal sealed class AppList
 {
-    private readonly string _pinFile = Path.Combine(AppContext.BaseDirectory, "pins.json");
+    private readonly string _pinFile = Path.Combine(Packaged.Folder, "pins.json");
     private readonly List<string> _pins;
     private readonly uint _self = (uint)Environment.ProcessId;
     public ObservableCollection<AppItem> Items { get; } = new();
@@ -137,12 +137,13 @@ internal static class Shell
     {
         try
         {
-            if (target.StartsWith("shell:")) Process.Start("explorer.exe", $"\"{target}\"");
+            if (Packaged.Is) { if (target.StartsWith("shell:")) ByExplorer.Start("explorer.exe", $"\"{target}\""); else ByExplorer.Start(target); }
+            else if (target.StartsWith("shell:")) Process.Start("explorer.exe", $"\"{target}\"");
             else Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
         }
         catch (Exception e) { Log.Write("open " + target, e); }
     }
-    public static void Reveal(string path) { try { Process.Start("explorer.exe", $"/select,\"{path}\""); } catch (Exception e) { Log.Write("show " + path, e); } }
+    public static void Reveal(string path) { try { var select = $"/select,\"{path}\""; if (Packaged.Is) ByExplorer.Start("explorer.exe", select); else Process.Start("explorer.exe", select); } catch (Exception e) { Log.Write("show " + path, e); } }
     public static void Show(IntPtr h) { if (Native.IsIconic(h)) Native.ShowWindowAsync(h, 9); Native.SetForegroundWindow(h); }
     public static void Minimise(IntPtr h) => Native.ShowWindowAsync(h, 6);
     public static void Close(IntPtr h) => Native.PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero);

@@ -68,7 +68,7 @@ internal static class TrayFinder
     // ---- how to pass on clicks ----
 
     public sealed record Way(uint Callback, int Version);
-    private static readonly string Store = Path.Combine(AppContext.BaseDirectory, "tray.json");
+    private static readonly string Store = Path.Combine(Packaged.Folder, "tray.json");
     private static Dictionary<string, Way>? _ways;
     private static Dictionary<string, Way> Ways { get { if (_ways == null) { try { _ways = File.Exists(Store) ? JsonSerializer.Deserialize<Dictionary<string, Way>>(File.ReadAllText(Store)) : null; } catch { } _ways ??= new(); } return _ways; } }
     private static string Name(TrayIcon i) => $"{Path.GetFileName(i.Program).ToLowerInvariant()} {(i.Guid != Guid.Empty ? i.Guid.ToString() : i.Id.ToString())}";

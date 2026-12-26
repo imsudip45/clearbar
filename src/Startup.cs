@@ -13,6 +13,7 @@ internal static class Startup
     {
         get
         {
+            if (Packaged.Is) return StartupTask.Now is StartupTask.State.On or StartupTask.State.OnByPolicy;
             try
             {
                 using var run = Registry.CurrentUser.OpenSubKey(Run); using var approved = Registry.CurrentUser.OpenSubKey(Approved);
@@ -24,6 +25,7 @@ internal static class Startup
 
     public static void Switch(bool on)
     {
+        if (Packaged.Is) { StartupTask.Switch(on); return; }
         try
         {
             using var run = Registry.CurrentUser.CreateSubKey(Run); using var approved = Registry.CurrentUser.OpenSubKey(Approved, true);

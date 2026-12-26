@@ -1,6 +1,7 @@
 # The build, and what clearbar writes beside itself while it runs.
 # app/ holds private things (files.cache lists the names and places of your files): never add it.
 /app/
+/app-store/
 bin/
 obj/
 

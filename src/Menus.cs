@@ -81,7 +81,7 @@ internal static class Menus
         if (File.Exists(app.Target))
             lines.Add(new Line("More", "More", Sub: new[]
             {
-                new Line("Run as admin", "Admin", () => { try { Process.Start(new ProcessStartInfo(app.Target) { UseShellExecute = true, Verb = "runas" }); } catch { /* declined */ } }),
+                new Line("Run as admin", "Admin", () => { try { if (Packaged.Is) ByExplorer.Start(app.Target, verb: "runas"); else Process.Start(new ProcessStartInfo(app.Target) { UseShellExecute = true, Verb = "runas" }); } catch { /* declined */ } }),
                 new Line("Show in folder", "Folder", () => Shell.Reveal(app.Target))
             }));
         if (app.Running)

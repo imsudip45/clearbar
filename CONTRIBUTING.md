@@ -42,4 +42,5 @@ A few things to keep:
 | `Taskbar` | hiding the Windows taskbar, and the process that brings it back |
 | `Tray`, `TrayFinder` | tray icons |
 | `Theme` | settings |
+| `Packaged` | what differs in the Microsoft Store version |
 | `Native` | calls into Windows |

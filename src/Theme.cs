@@ -19,10 +19,10 @@ public sealed class Preferences
     public List<string> Recent { get; set; } = new();
 }
 
-/// <summary>The choices under Appearance, kept in settings.json beside the program.</summary>
+/// <summary>The choices under Appearance, kept in settings.json.</summary>
 internal static class Theme
 {
-    private static readonly string PathName = Path.Combine(AppContext.BaseDirectory, "settings.json");
+    private static readonly string PathName = Path.Combine(Packaged.Folder, "settings.json");
     public static Preferences Now { get; private set; } = new();
     public static event Action? SizeChanged;
 

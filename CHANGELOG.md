@@ -1,5 +1,9 @@
 # Changelog
 
+## Not yet released
+
+- A package for the Microsoft Store, made by `store.ps1`.
+
 ## 0.6.0
 
 First public version.
