@@ -11,7 +11,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^[1-9]\d*\.\d+\.\d+\.0$') { throw 'The Store wants a version such as 1.0.0.0: not starting with 0, and ending in .0' }
-if (-not $Test -and $Name -eq 'clearbar.test') { throw 'Give -Name, -Publisher and -PublisherName as Partner Center shows them, or use -Test.' }
+if (-not $Test -and -not $PSBoundParameters.ContainsKey('Name')) { throw 'Give -Name, -Publisher and -PublisherName as Partner Center shows them, or use -Test.' }
 
 $out = "$PSScriptRoot\app-store\$(Get-Date -Format 'yyyy-MM-dd HH-mm-ss')"; $layout = "$out\layout"
 $own = if ($Test) { 'false' } else { 'true' }

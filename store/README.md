@@ -16,7 +16,9 @@ The Store signs the package, so people get clearbar without a warning from Windo
    .\store.ps1 -Name "<Package/Identity/Name>" -Publisher "<Package/Identity/Publisher>" -PublisherName "<Package/Properties/PublisherDisplayName>" -Version 1.0.0.0
    ```
 
-4. Upload the `.msix` it makes. Raise the version for every upload; the Store wants the last number to be 0 and the first not to be 0.
+   Without installing anything, GitHub can do the same: *Actions*, *store package*, *Run workflow*. The package is then at the bottom of that run's page, for 7 days.
+
+4. Upload the `.msix`. Raise the version for every upload; the Store wants the last number to be 0 and the first not to be 0.
 5. For the privacy policy, give the address of [PRIVACY.md](../PRIVACY.md).
 6. Partner Center asks why the app needs `runFullTrust`. For example: *clearbar is a desktop program (WPF). It reserves space at the edge of the screen, lists and switches between open windows, and reads the volume and battery state, which needs full trust.*
 7. Say openly in the notes for the testers that *Replace taskbar* hides the Windows taskbar and *Tray icons* relays the messages of tray icons, that both are off by default, and that Windows takes over again when clearbar ends.

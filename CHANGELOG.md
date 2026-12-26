@@ -3,6 +3,7 @@
 ## Not yet released
 
 - A package for the Microsoft Store, made by `store.ps1`.
+- Built with .NET 10, as .NET 8 no longer gets security updates.
 
 ## 0.6.0
 

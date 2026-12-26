@@ -16,7 +16,7 @@ Read the log before you post it, as it may name folders on your computer.
 
 ## Changing the code
 
-1. Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+1. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 2. Quit clearbar if it runs from this folder (`app\clearbar.exe --quit`), then run `.\build.ps1`.
 3. Try your change with *Replace taskbar* and *Tray icons* both off and both on.
 

@@ -1,0 +1,52 @@
+name: store package
+
+# Started by hand, on the Actions page. Makes the package to upload to the Microsoft Store; see store/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Package/Identity/Name
+        required: true
+        default: clearbar.test
+      publisher:
+        description: Package/Identity/Publisher
+        required: true
+        default: CN=clearbar-test
+      publisher_name:
+        description: Package/Properties/PublisherDisplayName
+        required: true
+        default: clearbar test
+      version:
+        description: Version, such as 1.0.0.0
+        required: true
+        default: 1.0.0.0
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Make the package
+        shell: pwsh
+        env:
+          NAME: ${{ inputs.name }}
+          PUBLISHER: ${{ inputs.publisher }}
+          PUBLISHER_NAME: ${{ inputs.publisher_name }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          ./store.ps1 -Name $env:NAME -Publisher $env:PUBLISHER -PublisherName $env:PUBLISHER_NAME -Version $env:VERSION
+          $made = Get-ChildItem app-store -Recurse -Filter *.msix
+          Get-FileHash $made | Format-List
+          Copy-Item $made .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-package
+          path: '*.msix'
+          if-no-files-found: error
+          retention-days: 7

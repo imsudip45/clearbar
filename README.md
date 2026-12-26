@@ -18,7 +18,7 @@ A floating glass bar for Windows 11, with fast search, quick settings and live w
 
 ## Get it
 
-You need Windows 11 and the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). Then:
+You need Windows 11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Then:
 
 ```powershell
 git clone https://github.com/imsudip45/clearbar.git
