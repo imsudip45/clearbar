@@ -127,7 +127,7 @@ internal static unsafe class StartupTask
     private static void Check(int hr) => Marshal.ThrowExceptionForHR(hr);
     private static void Wait(IntPtr op)
     {
-        Check(Marshal.QueryInterface(op, ref _info, out var info));
+        Check(Marshal.QueryInterface(op, in _info, out var info));
         try
         {
             for (int i = 0; ; i++)

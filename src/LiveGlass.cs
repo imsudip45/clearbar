@@ -36,7 +36,7 @@ internal sealed unsafe class LiveGlass : IDisposable
     private int _x, _y, _w, _h; private float _radius = -1, _opacity = -1; private bool _shown;
 
     private static void* Slot(IntPtr o, int n) => (*(void***)o)[n];
-    private static IntPtr As(IntPtr o, Guid iid) { Marshal.ThrowExceptionForHR(Marshal.QueryInterface(o, ref iid, out var p)); return p; }
+    private static IntPtr As(IntPtr o, Guid iid) { Marshal.ThrowExceptionForHR(Marshal.QueryInterface(o, in iid, out var p)); return p; }
     private static IntPtr Make(IntPtr o, int slot) { IntPtr r; Marshal.ThrowExceptionForHR(((delegate* unmanaged<IntPtr, IntPtr*, int>)Slot(o, slot))(o, &r)); return r; }
     private static void Put(IntPtr o, int slot, IntPtr v) => Marshal.ThrowExceptionForHR(((delegate* unmanaged<IntPtr, IntPtr, int>)Slot(o, slot))(o, v));
 
