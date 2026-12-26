@@ -1,0 +1,49 @@
+<c:PanelWindow x:Class="Clearbar.QuickPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Clearbar"
+               Title="clearbar quick settings" Width="436" Height="620">
+  <c:GlassPanel Radius="26" Margin="28" Padding="18" VerticalAlignment="Bottom">
+    <Grid>
+      <StackPanel x:Name="Main">
+        <UniformGrid Columns="2" Margin="-5,-5,-5,9">
+          <ToggleButton x:Name="Wifi" Style="{StaticResource TileButton}" Tag="{c:Glyph Wifi}" Margin="5" Click="OnWifi" AutomationProperties.Name="Wi-Fi"><StackPanel><TextBlock Text="Wi-Fi" FontFamily="{StaticResource Text}" FontWeight="SemiBold"/><TextBlock x:Name="WifiText" FontFamily="{StaticResource Small}" FontSize="12" Foreground="{StaticResource Quiet}"/></StackPanel></ToggleButton>
+          <ToggleButton x:Name="Blue" Style="{StaticResource TileButton}" Tag="{c:Glyph Bluetooth}" Margin="5" Click="OnBluetooth" AutomationProperties.Name="Bluetooth"><StackPanel><TextBlock Text="Bluetooth" FontFamily="{StaticResource Text}" FontWeight="SemiBold"/><TextBlock x:Name="BlueText" FontFamily="{StaticResource Small}" FontSize="12" Foreground="{StaticResource Quiet}"/></StackPanel></ToggleButton>
+          <ToggleButton x:Name="Sound" Style="{StaticResource TileButton}" Margin="5" Click="OnSound" AutomationProperties.Name="Sound"><StackPanel><TextBlock Text="Sound" FontFamily="{StaticResource Text}" FontWeight="SemiBold"/><TextBlock x:Name="SoundText" FontFamily="{StaticResource Small}" FontSize="12" Foreground="{StaticResource Quiet}"/></StackPanel></ToggleButton>
+          <ToggleButton x:Name="Night" Style="{StaticResource TileButton}" Tag="{c:Glyph NightLight}" Margin="5" Click="OnNight" AutomationProperties.Name="Night light"><StackPanel><TextBlock Text="Night light" FontFamily="{StaticResource Text}" FontWeight="SemiBold"/></StackPanel></ToggleButton>
+        </UniformGrid>
+        <Border CornerRadius="18" Background="{StaticResource Tile}" BorderBrush="{StaticResource Rule}" BorderThickness="1" Padding="16,12,16,10">
+          <StackPanel>
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Style="{StaticResource Press}" Width="32" Height="28" Margin="8,-4,-8,-4" Click="OnMixer" ToolTip="Mixer" AutomationProperties.Name="Mixer"><Viewbox Width="13"><Path Style="{StaticResource Line}" Data="{c:Glyph Right}"/></Viewbox></Button>
+              <TextBlock x:Name="VolumeText" DockPanel.Dock="Right" FontFamily="{StaticResource Text}" FontWeight="SemiBold"/><TextBlock Text="Volume"/>
+            </DockPanel>
+            <Slider x:Name="Volume" Margin="0,5,0,0" ValueChanged="OnVolume" AutomationProperties.Name="Volume"/>
+            <StackPanel x:Name="BrightBox" Margin="0,10,0,0">
+              <DockPanel><TextBlock x:Name="BrightText" DockPanel.Dock="Right" FontFamily="{StaticResource Text}" FontWeight="SemiBold"/><TextBlock Text="Brightness"/></DockPanel>
+              <Slider x:Name="Bright" Margin="0,5,0,0" ValueChanged="OnBright" AutomationProperties.Name="Brightness"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <DockPanel Margin="4,12,-4,-6">
+          <Button x:Name="PowerButton" DockPanel.Dock="Right" Style="{StaticResource Press}" Width="42" Height="42" Click="OnPower" ToolTip="Power" AutomationProperties.Name="Power"><Viewbox Width="20"><Path Style="{StaticResource Line}" Data="{c:Glyph Power}"/></Viewbox></Button>
+          <Button DockPanel.Dock="Right" Style="{StaticResource Press}" Width="42" Height="42" Click="OnAll" ToolTip="Settings" AutomationProperties.Name="Settings"><Viewbox Width="20"><Path Style="{StaticResource Line}" Data="{c:Glyph Settings}"/></Viewbox></Button>
+          <StackPanel x:Name="BatteryBox" Orientation="Horizontal"><Viewbox Width="24"><Path x:Name="BatteryIcon" Style="{StaticResource Line}"/></Viewbox><TextBlock x:Name="BatteryText" VerticalAlignment="Center" Margin="8,0,0,0"/></StackPanel>
+        </DockPanel>
+      </StackPanel>
+
+      <StackPanel x:Name="Mixer" Visibility="Collapsed">
+        <DockPanel Margin="-6,-6,0,8">
+          <Button Style="{StaticResource Press}" Width="40" Height="40" Click="OnBack" AutomationProperties.Name="Back"><Viewbox Width="16"><Path Style="{StaticResource Line}" Data="{c:Glyph Left}"/></Viewbox></Button>
+          <TextBlock Text="Mixer" FontFamily="{StaticResource Big}" FontWeight="SemiBold" FontSize="18" VerticalAlignment="Center" Margin="6,0,0,0"/>
+        </DockPanel>
+        <ItemsControl x:Name="Programs" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+          <DockPanel Height="58">
+            <Image Source="{Binding Icon}" Width="32" Height="32" Margin="2,0,14,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <StackPanel VerticalAlignment="Center"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><Slider Value="{Binding Percent, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}"/></StackPanel>
+          </DockPanel>
+        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        <TextBlock x:Name="Silent" Text="Nothing playing" Foreground="{StaticResource Quiet}" Margin="4,10,0,14"/>
+        <Border Height="1" Background="{StaticResource Rule}" Margin="0,8,0,6"/>
+        <Button Style="{StaticResource Press}" Height="42" Padding="12,0" HorizontalContentAlignment="Left" Margin="0,0,0,-6" Click="OnSoundSettings"><TextBlock Text="Sound settings"/></Button>
+      </StackPanel>
+    </Grid>
+  </c:GlassPanel>
+</c:PanelWindow>

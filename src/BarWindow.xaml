@@ -1,0 +1,67 @@
+<Window x:Class="Clearbar.BarWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Clearbar"
+        Title="clearbar" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False" Topmost="True" ResizeMode="NoResize" ShowActivated="False"
+        FontFamily="{StaticResource Text}" FontSize="14" UseLayoutRounding="True" WindowStartupLocation="Manual">
+  <Grid x:Name="Islands" Margin="16,6,16,12">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+    <c:GlassPanel x:Name="ClockIsland" Background="{DynamicResource BarTint}" HorizontalAlignment="Left" Padding="5,0">
+      <Button x:Name="ClockButton" Focusable="False" Style="{StaticResource Press}" Height="46" Padding="15,0" Click="OnClock" AutomationProperties.Name="Calendar">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="Time" FontFamily="{StaticResource Big}" FontWeight="SemiBold" FontSize="23" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+          <Border Width="1" Height="22" Margin="14,0" Background="{StaticResource Rule}"/>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="Day" FontFamily="{StaticResource Text}" FontWeight="SemiBold" FontSize="13" LineHeight="17"/>
+            <TextBlock x:Name="Date" FontFamily="{StaticResource Small}" FontSize="12" LineHeight="16" Foreground="{StaticResource Quiet}"/>
+          </StackPanel>
+        </StackPanel>
+      </Button>
+    </c:GlassPanel>
+
+    <c:GlassPanel x:Name="AppIsland" Grid.Column="1" Background="{DynamicResource BarTint}" Padding="5,0">
+      <StackPanel Orientation="Horizontal">
+        <Button x:Name="SearchButton" Focusable="False" Style="{StaticResource Press}" Width="46" Height="46" Margin="2" Click="OnSearch" AutomationProperties.Name="Search">
+          <Viewbox Width="22"><Path Style="{StaticResource Line}" Data="{c:Glyph Search}"/></Viewbox>
+        </Button>
+        <Border Width="1" Height="24" Margin="5,0" Background="{StaticResource Rule}"/>
+        <ScrollViewer x:Name="AppScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False" PreviewMouseWheel="OnAppWheel">
+          <ItemsControl x:Name="Apps" Focusable="False">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate>
+              <Button x:Name="B" Focusable="False" Style="{StaticResource Press}" Width="46" Height="46" Margin="2" Click="OnApp" MouseRightButtonUp="OnAppMenu" MouseDown="OnAppMouseDown" MouseEnter="OnAppEnter" MouseLeave="OnAppLeave" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Label}">
+                <Grid Width="46" Height="46">
+                  <Image Source="{Binding Icon}" Width="30" Height="30" Margin="0,0,0,5" RenderOptions.BitmapScalingMode="HighQuality"/>
+                  <Border x:Name="Dot" Width="5" Height="4" CornerRadius="2" Margin="0,0,0,2" VerticalAlignment="Bottom" HorizontalAlignment="Center" Background="{StaticResource Quiet}" Visibility="Collapsed"/>
+                </Grid>
+              </Button>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Running}" Value="True"><Setter TargetName="Dot" Property="Visibility" Value="Visible"/><Setter TargetName="B" Property="ToolTipService.IsEnabled" Value="False"/></DataTrigger>
+                <DataTrigger Binding="{Binding Active}" Value="True"><DataTrigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Dot" Storyboard.TargetProperty="Width" To="18" Duration="0:0:0.240"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></DataTrigger.EnterActions><DataTrigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Dot" Storyboard.TargetProperty="Width" To="5" Duration="0:0:0.240"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></DataTrigger.ExitActions><Setter TargetName="Dot" Property="Background" Value="{DynamicResource Accent}"/><Setter TargetName="B" Property="Background" Value="{StaticResource Tile}"/></DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </StackPanel>
+    </c:GlassPanel>
+
+    <c:GlassPanel x:Name="StatusIsland" Grid.Column="2" Background="{DynamicResource BarTint}" HorizontalAlignment="Right" Padding="5,0">
+      <StackPanel Orientation="Horizontal">
+        <StackPanel x:Name="TrayBox" Orientation="Horizontal" Visibility="Collapsed">
+          <Button x:Name="TrayMore" Focusable="False" Style="{StaticResource Press}" Width="34" Height="46" Click="OnTray" ToolTip="Tray" AutomationProperties.Name="Tray"><Viewbox Width="13"><Path Style="{StaticResource Line}" Data="{c:Glyph Up}"/></Viewbox></Button>
+          <ItemsControl x:Name="TrayIcons" Focusable="False"><ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate><c:TrayButton Style="{StaticResource Press}" Width="34" Height="46" ToolTip="{Binding Label}" AutomationProperties.Name="{Binding Label}"><Image Source="{Binding Image}" Width="{Binding Size}" Height="{Binding Size}" RenderOptions.BitmapScalingMode="HighQuality"/></c:TrayButton></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          <Border Width="1" Height="24" Margin="5,0" Background="{StaticResource Rule}"/>
+        </StackPanel>
+      <Button x:Name="StatusButton" Focusable="False" Style="{StaticResource Press}" Height="46" Padding="15,0" Click="OnQuick" AutomationProperties.Name="Quick settings">
+        <StackPanel Orientation="Horizontal">
+          <Viewbox Width="20"><Path x:Name="NetIcon" Style="{StaticResource Line}"/></Viewbox>
+          <Viewbox Width="20" Margin="17,0,0,0"><Path x:Name="VolIcon" Style="{StaticResource Line}"/></Viewbox>
+          <StackPanel x:Name="BatteryBox" Orientation="Horizontal" Margin="17,0,0,0">
+            <Viewbox Width="27"><Path x:Name="BatteryIcon" Style="{StaticResource Line}"/></Viewbox>
+            <TextBlock x:Name="BatteryText" FontFamily="{StaticResource Text}" FontWeight="SemiBold" FontSize="13.5" Margin="7,0,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+        </StackPanel>
+      </Button>
+      </StackPanel>
+    </c:GlassPanel>
+  </Grid>
+</Window>

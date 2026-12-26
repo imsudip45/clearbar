@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>clearbar</AssemblyName>
+    <RootNamespace>Clearbar</RootNamespace>
+    <Version>0.6.0</Version>
+    <StartupObject>Clearbar.Program</StartupObject>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Product>clearbar</Product>
+    <Description>A floating glass bar for Windows 11</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Keeps the folder of whoever builds it, and so their user name, out of the program. -->
+    <PathMap>$(MSBuildProjectDirectory)=/clearbar</PathMap>
+  </PropertyGroup>
+  <ItemGroup><Using Include="System.IO"/></ItemGroup>
+</Project>

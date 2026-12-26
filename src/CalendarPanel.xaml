@@ -1,0 +1,17 @@
+<c:PanelWindow x:Class="Clearbar.CalendarPanel" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Clearbar"
+               Title="clearbar calendar" Width="396" Height="560">
+  <c:GlassPanel Radius="26" Margin="28" Padding="20" VerticalAlignment="Bottom">
+    <StackPanel>
+      <TextBlock x:Name="Today" Foreground="{StaticResource Quiet}" Margin="4,0"/>
+      <TextBlock x:Name="Now" FontFamily="{StaticResource Big}" FontWeight="SemiBold" FontSize="42" Margin="3,-2,0,10"/>
+      <Border Height="1" Background="{StaticResource Rule}" Margin="0,0,0,10"/>
+      <DockPanel Margin="4,0,-6,6">
+        <Button DockPanel.Dock="Right" Style="{StaticResource Press}" Width="36" Height="36" Click="OnNext" AutomationProperties.Name="Next month"><Viewbox Width="15"><Path Style="{StaticResource Line}" Data="{c:Glyph Right}"/></Viewbox></Button>
+        <Button DockPanel.Dock="Right" Style="{StaticResource Press}" Width="36" Height="36" Click="OnPrevious" AutomationProperties.Name="Previous month"><Viewbox Width="15"><Path Style="{StaticResource Line}" Data="{c:Glyph Left}"/></Viewbox></Button>
+        <TextBlock x:Name="Month" FontFamily="{StaticResource Text}" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
+      </DockPanel>
+      <UniformGrid x:Name="Names" Columns="7" Rows="1" Height="26"/>
+      <UniformGrid x:Name="Days" Columns="7" Rows="6" Height="228"/>
+    </StackPanel>
+  </c:GlassPanel>
+</c:PanelWindow>
