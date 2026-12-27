@@ -20,13 +20,14 @@ internal static class Audio
         void GetChannelLevel(uint n, out float v); void GetChannelScalar(uint n, out float v);
         void SetMute([MarshalAs(UnmanagedType.Bool)] bool m, ref Guid c); void GetMute([MarshalAs(UnmanagedType.Bool)] out bool m);
     }
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] private class Enumerator { }
+    /// <summary>One class for all of clearbar: .NET keeps the object, and gives it out as the class that came first.</summary>
+    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] internal class Enumerator { }
 
-    private static IVolume? Default()
+    private static IVolume? Default(int flow = 0)
     {
         try
         {
-            ((IEnumerator)new Enumerator()).GetDefaultAudioEndpoint(0, 1, out var d);
+            ((IEnumerator)new Enumerator()).GetDefaultAudioEndpoint(flow, 1, out var d);
             var iid = typeof(IVolume).GUID;
             d.Activate(ref iid, 23, IntPtr.Zero, out var o);
             return (IVolume)o;
@@ -40,6 +41,10 @@ internal static class Audio
         try { var v = Default(); if (v == null) return null; v.GetScalar(out var s); v.GetMute(out var m); return ((int)Math.Round(s * 100), m); }
         catch { return null; }
     }
+    /// <summary>Whether the microphone is muted. Null without one.</summary>
+    public static bool? MicMuted() { try { var v = Default(1); if (v == null) return null; v.GetMute(out var m); return m; } catch { return null; } }
+    public static void MuteMic(bool on) { try { Default(1)?.SetMute(on, ref _none); } catch { /* it has just been unplugged */ } }
+
     // ---- one volume for each program ----
 
     [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

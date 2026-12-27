@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "packs": [
+    { "id": "christmas", "name": "Christmas", "about": "Fairy lights and snow", "from": "12-01", "until": "12-30", "light": "#FFE9B0", "deep": "#E8505B", "ink": "#0B1F1A", "start": "tree",
+      "lights": ["#FF5C5C", "#FFD166", "#5BE49B", "#6EC6FF"], "fall": { "shape": "dot", "colours": ["#FFFFFF"], "count": 13, "size": [2, 4.5], "seconds": 9, "sway": 9 } },
+    { "id": "new-year", "name": "New Year", "about": "Gold confetti", "from": "12-31", "until": "01-03", "light": "#FFF3C4", "deep": "#D9A93A", "ink": "#12101F", "start": "spark",
+      "fall": { "shape": "paper", "colours": ["#FFD166", "#FFF3C4", "#C9A2FF", "#7DD3FC"], "count": 11, "size": [3, 6], "seconds": 8, "sway": 12, "spin": true } },
+    { "id": "winter", "name": "Winter", "about": "Snowflakes and ice blue", "from": "01-04", "until": "02-07", "light": "#FFFFFF", "deep": "#9CC9F5", "ink": "#0D1B2E", "start": "flake",
+      "fall": { "shape": "flake", "colours": ["#FFFFFF", "#CFE8FF"], "count": 8, "size": [6, 10], "seconds": 12, "sway": 10, "spin": true } },
+    { "id": "valentine", "name": "Valentine", "about": "Floating hearts", "from": "02-08", "until": "02-15", "light": "#FFD9E3", "deep": "#F0668A", "ink": "#260F1C", "start": "heart",
+      "fall": { "shape": "heart", "colours": ["#FF8FAB", "#FFC2D1"], "count": 7, "size": [6, 10], "seconds": 11, "sway": 8, "rise": true } },
+    { "id": "colours", "name": "Festival of colours", "about": "Bright coloured powder", "from": "03-01", "until": "03-25", "light": "#FFE066", "deep": "#F25CAF", "ink": "#1B1230", "start": "flower",
+      "fall": { "shape": "dot", "colours": ["#FF5D8F", "#FFD23F", "#3BCEAC", "#7B61FF", "#FF924C"], "count": 16, "size": [3, 7], "seconds": 10, "sway": 16, "rise": true } },
+    { "id": "blossom", "name": "Blossom", "about": "Falling petals", "from": "03-26", "until": "05-31", "light": "#FFE8F0", "deep": "#F2A0BE", "ink": "#1F1722", "start": "flower",
+      "fall": { "shape": "petal", "colours": ["#FFD1DF", "#FFB3C9", "#FFFFFF"], "count": 9, "size": [6, 9], "seconds": 11, "sway": 18, "spin": true } },
+    { "id": "ocean", "name": "Ocean", "about": "Rising bubbles", "from": "06-01", "until": "08-31", "light": "#C9FBFF", "deep": "#38B6D0", "ink": "#06222E", "start": "drop",
+      "fall": { "shape": "ring", "colours": ["#BDF4FF", "#FFFFFF"], "count": 9, "size": [4, 10], "seconds": 10, "sway": 7, "rise": true } },
+    { "id": "autumn", "name": "Autumn", "about": "Falling leaves", "from": "09-01", "until": "10-14", "light": "#FFDFAE", "deep": "#E08A3C", "ink": "#22150D", "start": "leaf",
+      "fall": { "shape": "leaf", "colours": ["#E08A3C", "#C8553D", "#F2C14E"], "count": 8, "size": [8, 12], "seconds": 11, "sway": 18, "spin": true } },
+    { "id": "halloween", "name": "Halloween", "about": "Pumpkin orange and embers", "from": "10-15", "until": "10-31", "light": "#FFD08A", "deep": "#F27A1A", "ink": "#170D1F", "start": "moon",
+      "lights": ["#F27A1A", "#9B5DE5"], "fall": { "shape": "dot", "colours": ["#FF9F1C", "#FF6B35"], "count": 9, "size": [1.5, 3], "seconds": 8, "sway": 10, "rise": true } },
+    { "id": "festival-of-lights", "name": "Festival of lights", "about": "Warm lamps and marigolds", "from": "11-01", "until": "11-20", "light": "#FFE7A8", "deep": "#F2A32B", "ink": "#241207", "start": "flame",
+      "lights": ["#FFB627", "#FFD97D", "#FF8C42"], "fall": { "shape": "petal", "colours": ["#FFA62B", "#FFCB47"], "count": 7, "size": [5, 8], "seconds": 12, "sway": 14, "spin": true } },
+    { "id": "midnight", "name": "Midnight", "about": "Twinkling stars", "light": "#E6E9FF", "deep": "#8E9BFF", "ink": "#070A1C", "start": "moon",
+      "fall": { "shape": "spark", "colours": ["#FFFFFF", "#C7D0FF"], "count": 11, "size": [3, 7], "seconds": 0 } },
+    { "id": "aurora", "name": "Aurora", "about": "Green and violet light", "light": "#C8FFE6", "deep": "#8F7BFF", "ink": "#0A1A20", "start": "spark" }
+  ]
+}

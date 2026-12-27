@@ -3,7 +3,7 @@
 #   .\store.ps1 -Test      registers it on this computer only, to try it out (needs Developer Mode)
 #   .\store.ps1 -Name ... -Publisher ... -PublisherName ... -Version 1.0.0.0
 #
-# The second kind brings .NET along, so the first time `dotnet` downloads Microsoft's own runtime files from nuget.org.
+# The first time, cargo downloads the two libraries that clearbar needs from crates.io.
 # Every run makes a new folder in .\app-store and leaves the earlier ones alone.
 param(
     [string]$Name = 'clearbar.test', [string]$Publisher = 'CN=clearbar-test', [string]$PublisherName = 'clearbar test',
@@ -14,9 +14,12 @@ if ($Version -notmatch '^[1-9]\d*\.\d+\.\d+\.0$') { throw 'The Store wants a ver
 if (-not $Test -and -not $PSBoundParameters.ContainsKey('Name')) { throw 'Give -Name, -Publisher and -PublisherName as Partner Center shows them, or use -Test.' }
 
 $out = "$PSScriptRoot\app-store\$(Get-Date -Format 'yyyy-MM-dd HH-mm-ss')"; $layout = "$out\layout"
-$own = if ($Test) { 'false' } else { 'true' }
-dotnet publish "$PSScriptRoot\src\clearbar.csproj" -c Release -r win-x64 --self-contained $own -p:DebugType=none -o $layout --nologo -v quiet
+if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { $env:Path += ";$env:USERPROFILE\.cargo\bin" }
+Push-Location "$PSScriptRoot\rust"
+try { cargo build --release --locked } finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
+New-Item $layout -ItemType Directory | Out-Null
+Copy-Item "$PSScriptRoot\rust\target\release\clearbar.exe" $layout
 
 $manifest = [IO.File]::ReadAllText("$PSScriptRoot\store\AppxManifest.xml")
 foreach ($p in @{ Name = $Name; Publisher = $Publisher; PublisherName = $PublisherName; Version = $Version }.GetEnumerator()) {

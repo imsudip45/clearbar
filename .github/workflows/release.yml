@@ -1,0 +1,35 @@
+# A tag such as v0.7.0 makes clearbar-setup.exe, tries it, and puts it into a draft of a release. Publishing stays a decision of a person.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch: # only builds and tries it
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: windows-latest
+    permissions:
+      contents: write # for the draft
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: pwsh
+        run: |
+          $of = (Select-String rust/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$of") { throw "The tag is $env:GITHUB_REF_NAME, but rust/Cargo.toml says $of." }
+          ./build.ps1
+          Copy-Item app/clearbar.exe clearbar-setup.exe # the program is its own installer
+          Get-Item clearbar-setup.exe | Select-Object Name, Length, @{ n = 'SHA-256'; e = { (Get-FileHash $_ -Algorithm SHA256).Hash } } | Format-List
+      - name: Install and remove it
+        shell: pwsh
+        run: ./.github/try-setup.ps1 ./clearbar-setup.exe
+      - name: Draft of the release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME clearbar-setup.exe --draft --title "clearbar $env:GITHUB_REF_NAME" --notes "See [what changed](https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_REF_NAME/CHANGELOG.md)."

@@ -14,61 +14,71 @@ internal sealed record Line(string Text, string? Icon = null, Action? Run = null
 internal static class Menus
 {
     [DllImport("user32")] private static extern bool LockWorkStation();
+    [DllImport("wtsapi32")] private static extern bool WTSDisconnectSession(IntPtr server, int session, bool wait);
+    [DllImport("user32")] private static extern bool ExitWindowsEx(uint how, uint why);
     [DllImport("powrprof")] private static extern bool SetSuspendState(bool hibernate, bool force, bool noWake);
 
     // ---- the menus ----
 
-    public static Line[] ForBar(string searchKeys, Action search, Action quit) => new[]
+    public static Line[] ForBar(string searchKeys, Action search, Action<int> options, Action monitor, Action quit) => new[]
     {
         new Line("Search", "Search", search, Keys: searchKeys),
         Line.Rule,
-        new Line("Appearance", "Appearance", Sub: new[]
-        {
-            new Line("Glass", "Glass", Sub: Theme.Glasses.Select(g => new Line(g.Name, Run: () => Theme.Set(p => p.Glass = g.Name), Checked: Theme.Now.Glass == g.Name)).ToArray()),
-            new Line("Highlight", "Highlight", Sub: Theme.Highlights.Select(h => new Line(h.Name, Run: () => Theme.Set(p => p.Highlight = h.Name), Checked: Theme.Now.Highlight == h.Name, Swatch: Theme.Metal(h.Light, h.Colour))).ToArray()),
-            new Line("Size", "Size", Sub: Theme.Sizes.Select(s => new Line(s.Name, Run: () => Theme.Set(p => p.Size = s.Name), Checked: Theme.Now.Size == s.Name)).ToArray()),
-            new Line("Motion", "Motion", Sub: Theme.Motions.Select(m => new Line(m.Name, Run: () => Theme.Set(p => p.Motion = m.Name), Checked: Theme.Now.Motion == m.Name)).ToArray())
-        }),
-        new Line("Taskbar", "Taskbar", Sub: ForTaskbar().ToArray()),
-        new Line("Start with Windows", "Start", () => Startup.Switch(!Startup.On), Checked: Startup.On),
-        new Line("Settings", "Settings", Sub: new[]
-        {
-            Page("Network", "Wifi", "network"), Page("Bluetooth", "Bluetooth", "bluetooth"), Page("Sound", "Sound", "sound"), Page("Display", "Display", "display"),
-            Page("Personalisation", "Personalise", "personalization"), Page("Taskbar", "Taskbar", "taskbar"), Line.Rule, Page("More", "Settings", "")
-        }),
-        new Line("Task Manager", "TaskManager", () => Shell.Open("taskmgr.exe")),
+        new Line("Themes", "Packs", () => options(OptionsPanel.PacksTab)),
+        new Line("Components", "New", () => options(OptionsPanel.PartsTab)),
+        new Line("Settings", "Settings", () => options(OptionsPanel.LookTab)),
+        Line.Rule,
+        new Line("Automatically hide", "Down", () => BarWindow.AutoHide(!Theme.Now.AutoHide), Checked: Theme.Now.AutoHide),
+        Taskbar.Replaced ? new Line("Show Windows taskbar", "Taskbar", () => Taskbar.ShowFor(15)) : new Line("Replace Windows taskbar", "Taskbar", () => Taskbar.Switch(true)),
+        Line.Rule,
+        new Line("Windows settings", "Display", () => Shell.Open("ms-settings:")),
+        new Line("System monitor", "TaskManager", monitor),
         new Line("Power", "Power", Sub: Power()),
         Line.Rule,
         new Line("Quit", "Close", quit)
     };
 
-    private static IEnumerable<Line> ForTaskbar()
+    /// <summary>The menu at the left end of the line at the top.</summary>
+    public static IEnumerable<Line> ForLogo(Line[] bar, Action desktop) => new[] { new Line("About this PC", "Info", () => Shell.Open("ms-settings:about")), new Line("Show desktop", "Display", desktop), Line.Rule }.Concat(bar);
+
+    internal static void Lock() => LockWorkStation();
+
+    /// <summary>A right-click on the Start button.</summary>
+    public static Line[] ForStart(Action run) => new[]
     {
-        yield return new Line("Replace taskbar", Run: () => Taskbar.Switch(!Taskbar.Wanted), Checked: Taskbar.Wanted);
-        yield return new Line("Tray icons", Run: () => Tray.Switch(!Tray.On), Checked: Tray.On);
-        if (Tray.On || Taskbar.Wanted) yield return Line.Rule;
-        if (Tray.On) yield return new Line("Choose icons", Run: () => Shell.Open("ms-settings:taskbar"));
-        if (Taskbar.Wanted) yield return new Line("Show for 15 s", Run: () => Taskbar.ShowFor(15));
-    }
+        new Line("Terminal", "Window", () => Shell.Open("wt.exe")),
+        new Line("Task Manager", "TaskManager", () => Shell.Open("taskmgr.exe")),
+        new Line("File Explorer", "Folder", () => Shell.Open("explorer.exe")),
+        new Line("Run", "Open", run),
+        Line.Rule,
+        new Line("Installed apps", "Settings", () => Shell.Open("ms-settings:appsfeatures")),
+        new Line("Device Manager", "Devices", () => Shell.Open("devmgmt.msc")),
+        new Line("Disk Management", "Disk", () => Shell.Open("diskmgmt.msc")),
+        new Line("About this PC", "Info", () => Shell.Open("ms-settings:about")),
+        Line.Rule,
+        new Line("Power", "Power", Sub: Power())
+    };
 
     public static Line[] ForUnknown(TrayIcon i)
     {
         var lines = new List<Line>();
         if (i.IsUpdate) lines.Add(new Line("Windows Update", "Restart", () => Shell.Open("ms-settings:windowsupdate")));
         else lines.AddRange(SearchIndex.Named(i.Label.Split(' ')[0]).Select(a => new Line(a.Name, "Open", () => Shell.Open(a.Target))));
-        if (Taskbar.Replaced) { if (lines.Count > 0) lines.Add(Line.Rule); lines.Add(new Line("Show for 15 s", "Taskbar", () => Taskbar.ShowFor(15))); }
+        if (Taskbar.Replaced) { if (lines.Count > 0) lines.Add(Line.Rule); lines.Add(new Line("Show Windows taskbar", "Taskbar", () => Taskbar.ShowFor(15))); }
         if (lines.Count == 0) lines.Add(new Line(i.Label));
         return lines.ToArray();
     }
 
-    /// <summary>Restarting and shutting down each take one step more, so that a slip of the mouse can't do it.</summary>
+    /// <summary>Nothing is forced: a program with unsaved work can still hold a restart up and ask.</summary>
     public static Line[] Power() => new[]
     {
         new Line("Lock", "Lock", () => LockWorkStation()),
-        new Line("Sleep", "Sleep", () => SetSuspendState(false, false, false)),
+        new Line("Switch user", "SwitchUser", () => WTSDisconnectSession(IntPtr.Zero, -1, false)),
+        new Line("Sign out", "SignOut", () => ExitWindowsEx(0, 0)),
         Line.Rule,
-        new Line("Restart", "Restart", Sub: new[] { new Line("Restart now", "Restart", () => Process.Start("shutdown.exe", "/r /t 0")) }),
-        new Line("Shut down", "Power", Sub: new[] { new Line("Shut down now", "Power", () => Process.Start("shutdown.exe", "/s /t 0")) })
+        new Line("Sleep", "Sleep", () => SetSuspendState(false, false, false)),
+        new Line("Restart", "Restart", () => Process.Start("shutdown.exe", "/r /t 0")),
+        new Line("Shut down", "Power", () => Process.Start("shutdown.exe", "/s /t 0"))
     };
 
     public static Line[] ForApp(AppItem app, Action pin)
@@ -78,11 +88,12 @@ internal static class Menus
         if (app.Running) lines.Add(Line.Rule);
         lines.Add(new Line(app.Running ? "New window" : "Open", app.Running ? "New" : "Open", () => Shell.Open(app.Target)));
         lines.Add(new Line(app.Pinned ? "Unpin" : "Pin", app.Pinned ? "Unpin" : "Pin", pin));
+        lines.Add(new Line("Show in quick settings", "Options", () => TileKind.SwitchApp(app.Target), Checked: TileKind.HasApp(app.Target)));
         if (File.Exists(app.Target))
             lines.Add(new Line("More", "More", Sub: new[]
             {
-                new Line("Run as admin", "Admin", () => { try { if (Packaged.Is) ByExplorer.Start(app.Target, verb: "runas"); else Process.Start(new ProcessStartInfo(app.Target) { UseShellExecute = true, Verb = "runas" }); } catch { /* declined */ } }),
-                new Line("Show in folder", "Folder", () => Shell.Reveal(app.Target))
+                new Line("Run as administrator", "Admin", () => { try { if (Packaged.Is) ByExplorer.Start(app.Target, verb: "runas"); else Process.Start(new ProcessStartInfo(app.Target) { UseShellExecute = true, Verb = "runas" }); } catch { /* declined */ } }),
+                new Line("Open file location", "Folder", () => Shell.Reveal(app.Target))
             }));
         if (app.Running)
         {
@@ -98,9 +109,12 @@ internal static class Menus
         return new Line(title.Length > 46 ? title[..44].TrimEnd() + "…" : title, "Window", () => Shell.Show(h), Checked: app.Active && h == Native.GetForegroundWindow());
     });
 
-    private static Line Page(string name, string icon, string page) => new(name, icon, () => Shell.Open("ms-settings:" + page));
-
+    internal static FrameworkElement Picture(IEnumerable<Line> lines) => MenuWindow.Picture(lines);
     public static bool IsOpen => MenuWindow.IsOpen;
-    public static void Prepare() => MenuWindow.Prepare(ForBar("Alt+Space", () => { }, () => { }));
+    /// <summary>What the open menu belongs to, or belonged to until a moment ago.</summary>
+    public static FrameworkElement? From => MenuWindow.From;
+    public static bool JustClosed(FrameworkElement from) => MenuWindow.From == from && Environment.TickCount64 - MenuWindow.ClosedAt < 220;
+    public static void Close() => MenuWindow.CloseAll();
+    public static void Prepare() => MenuWindow.Prepare(ForBar("Alt+Space", () => { }, _ => { }, () => { }, () => { }));
     public static void Open(IEnumerable<Line> lines, FrameworkElement at, double gap = 16) => MenuWindow.Open(lines, at, gap);
 }

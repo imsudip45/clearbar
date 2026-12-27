@@ -71,7 +71,7 @@ internal static class TrayFinder
     private static readonly string Store = Path.Combine(Packaged.Folder, "tray.json");
     private static Dictionary<string, Way>? _ways;
     private static Dictionary<string, Way> Ways { get { if (_ways == null) { try { _ways = File.Exists(Store) ? JsonSerializer.Deserialize<Dictionary<string, Way>>(File.ReadAllText(Store)) : null; } catch { } _ways ??= new(); } return _ways; } }
-    private static string Name(TrayIcon i) => $"{Path.GetFileName(i.Program).ToLowerInvariant()} {(i.Guid != Guid.Empty ? i.Guid.ToString() : i.Id.ToString())}";
+    internal static string Name(TrayIcon i) => $"{Path.GetFileName(i.Program).ToLowerInvariant()} {(i.Guid != Guid.Empty ? i.Guid.ToString() : i.Id.ToString())}";
 
     /// <summary>Which message a program wants for clicks is only said when it sends its icon. It is the same every time, so it is kept.</summary>
     public static void Learn(TrayIcon i)

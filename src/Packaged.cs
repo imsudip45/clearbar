@@ -4,8 +4,8 @@ using System.Text;
 namespace Clearbar;
 
 /// <summary>
-/// What differs when clearbar comes from the Microsoft Store. Its own folder is read-only then, so its files go into a folder of
-/// the user's, which Windows removes along with the app.
+/// Where this clearbar comes from: the Microsoft Store, its own installer, or a folder it was built in. From a folder, its files
+/// stay beside the program. The others keep them in the user's own part of Windows; for the Store, Windows removes them along with the app.
 /// </summary>
 internal static class Packaged
 {
@@ -13,6 +13,9 @@ internal static class Packaged
 
     /// <summary>Compares the folder too: a program started by another Store app can be taken for a part of that one.</summary>
     public static bool Is { get; } = Find();
+    /// <summary>Put in place by clearbar-setup.exe.</summary>
+    public static bool Installed { get; } = !Is && AppContext.BaseDirectory.TrimEnd('\\').Equals(Installer.Home, StringComparison.OrdinalIgnoreCase);
+    public static string InstalledFolder { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "clearbar");
     /// <summary>Where clearbar keeps its files.</summary>
     public static string Folder { get; } = Home();
 
@@ -26,10 +29,9 @@ internal static class Packaged
 
     private static string Home()
     {
-        if (!Is) return AppContext.BaseDirectory;
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "clearbar");
-        Directory.CreateDirectory(folder);
-        return folder;
+        if (!Is && !Installed) return AppContext.BaseDirectory;
+        Directory.CreateDirectory(InstalledFolder);
+        return InstalledFolder;
     }
 }
 
@@ -82,62 +84,33 @@ internal static unsafe class StartupTask
     public const string Id = "clearbar"; // as in store\AppxManifest.xml
     public enum State { Off, OffByUser, On, OffByPolicy, OnByPolicy, Unknown }
 
-    [DllImport("combase")] private static extern int RoInitialize(int kind);
-    [DllImport("combase", CharSet = CharSet.Unicode)] private static extern int WindowsCreateString(string s, int n, out IntPtr h);
-    [DllImport("combase")] private static extern int WindowsDeleteString(IntPtr h);
-    [DllImport("combase")] private static extern int RoGetActivationFactory(IntPtr name, ref Guid iid, out IntPtr factory);
-
-    private static Guid _statics = new("EE5B60BD-A148-41A7-B26E-E8B88A1E62F8"), _info = new("00000036-0000-0000-C000-000000000046");
     private static volatile State _now = State.Unknown;
     /// <summary>As last seen. Looks again in the background, as Settings can change it as well.</summary>
     public static State Now { get { Look(); return _now; } }
 
-    public static void Look() => Run(task => { });
+    public static void Look() => Run(_ => { });
     public static void Switch(bool on) => Run(task =>
     {
-        if (!on) { Check(((delegate* unmanaged<IntPtr, int>)Slot(task, 7))(task)); return; }
-        IntPtr op; Check(((delegate* unmanaged<IntPtr, IntPtr*, int>)Slot(task, 6))(task, &op));
-        try { Wait(op); int s; Check(((delegate* unmanaged<IntPtr, int*, int>)Slot(op, 8))(op, &s)); if ((State)s is State.OffByUser or State.OffByPolicy) ByExplorer.Start("ms-settings:startupapps"); } // only the user can switch it on again
-        finally { Marshal.Release(op); }
+        if (!on) { WinRt.Check(((delegate* unmanaged<IntPtr, int>)WinRt.Slot(task, 7))(task)); return; }
+        IntPtr op; WinRt.Check(((delegate* unmanaged<IntPtr, IntPtr*, int>)WinRt.Slot(task, 6))(task, &op));
+        if ((State)WinRt.Number(op) is State.OffByUser or State.OffByPolicy) ByExplorer.Start("ms-settings:startupapps"); // only the user can switch it on again
     });
 
     private static void Run(Action<IntPtr> act)
     {
-        var t = new Thread(() =>
+        WinRt.Run(() =>
         {
-            IntPtr name = default, id = default, statics = default, op = default, task = default;
+            IntPtr id = WinRt.Text(Id), statics = default, task = default;
             try
             {
-                RoInitialize(1);
-                const string type = "Windows.ApplicationModel.StartupTask";
-                Check(WindowsCreateString(type, type.Length, out name)); Check(WindowsCreateString(Id, Id.Length, out id));
-                Check(RoGetActivationFactory(name, ref _statics, out statics));
-                Check(((delegate* unmanaged<IntPtr, IntPtr, IntPtr*, int>)Slot(statics, 7))(statics, id, &op)); Wait(op);
-                Check(((delegate* unmanaged<IntPtr, IntPtr*, int>)Slot(op, 8))(op, &task));
+                statics = WinRt.Factory("Windows.ApplicationModel.StartupTask", new Guid("EE5B60BD-A148-41A7-B26E-E8B88A1E62F8"));
+                IntPtr op; WinRt.Check(((delegate* unmanaged<IntPtr, IntPtr, IntPtr*, int>)WinRt.Slot(statics, 7))(statics, id, &op));
+                task = WinRt.Pointer(op);
                 act(task);
-                int s; Check(((delegate* unmanaged<IntPtr, int*, int>)Slot(task, 8))(task, &s)); _now = (State)s;
+                int s; WinRt.Check(((delegate* unmanaged<IntPtr, int*, int>)WinRt.Slot(task, 8))(task, &s));
+                return (State)s;
             }
-            catch (Exception e) { Log.Write("start with Windows", e); }
-            finally { foreach (var p in new[] { task, op, statics }) if (p != default) Marshal.Release(p); WindowsDeleteString(name); WindowsDeleteString(id); }
-        }) { IsBackground = true };
-        t.Start();
-    }
-
-    private static void* Slot(IntPtr o, int i) => (*(void***)o)[i];
-    private static void Check(int hr) => Marshal.ThrowExceptionForHR(hr);
-    private static void Wait(IntPtr op)
-    {
-        Check(Marshal.QueryInterface(op, in _info, out var info));
-        try
-        {
-            for (int i = 0; ; i++)
-            {
-                int status; Check(((delegate* unmanaged<IntPtr, int*, int>)Slot(info, 7))(info, &status));
-                if (status == 1) return;
-                if (status != 0 || i > 1500) throw new TimeoutException($"Windows did not answer ({status})");
-                Thread.Sleep(20);
-            }
-        }
-        finally { Marshal.Release(info); }
+            finally { WinRt.Release(task); WinRt.Release(statics); WinRt.Free(id); }
+        }).ContinueWith(t => { if (t.IsFaulted) Log.Write("start with Windows", t.Exception!.InnerException!); else _now = t.Result; });
     }
 }

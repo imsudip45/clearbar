@@ -1,24 +1,30 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- Another one can be given on the command line, such as -p:Net=net8.0-windows. -->
+    <Net Condition="'$(Net)' == ''">net10.0-windows</Net>
+    <TargetFramework>$(Net)</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>clearbar</AssemblyName>
     <RootNamespace>Clearbar</RootNamespace>
-    <Version>0.6.0</Version>
+    <Version>0.7.0</Version>
     <StartupObject>Clearbar.Program</StartupObject>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <TieredPGO>false</TieredPGO>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Product>clearbar</Product>
     <Description>A floating glass bar for Windows 11</Description>
+    <ApplicationIcon>..\store\clearbar.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <!-- Keeps the folder of whoever builds it, and so their user name, out of the program. -->
     <PathMap>$(MSBuildProjectDirectory)=/clearbar</PathMap>
   </PropertyGroup>
-  <ItemGroup><Using Include="System.IO"/></ItemGroup>
+  <ItemGroup>
+    <Using Include="System.IO"/>
+    <EmbeddedResource Include="..\packs\catalogue.json" LogicalName="catalogue.json"/>
+  </ItemGroup>
 </Project>

@@ -23,6 +23,9 @@ internal static class Startup
         }
     }
 
+    /// <summary>When clearbar is removed.</summary>
+    public static void Forget() { try { using var run = Registry.CurrentUser.OpenSubKey(Run, true); if (run?.GetValue(Name) is string s && s.Contains(Installer.Home, StringComparison.OrdinalIgnoreCase)) run.DeleteValue(Name, false); } catch (Exception e) { Log.Write("start with Windows", e); } }
+
     public static void Switch(bool on)
     {
         if (Packaged.Is) { StartupTask.Switch(on); return; }

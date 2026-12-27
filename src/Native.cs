@@ -4,7 +4,7 @@ using System.Text;
 namespace Clearbar;
 
 /// <summary>The Windows functions clearbar calls. All are ordinary, documented ones.</summary>
-internal static class Native
+public static class Native
 {
     [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; public int Width => Right - Left; public int Height => Bottom - Top; }
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }

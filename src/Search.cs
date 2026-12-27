@@ -45,9 +45,11 @@ internal static class SearchIndex
         ("Language", "regionlanguage"), ("Mouse", "mousetouchpad"), ("Printers", "printers"), ("VPN", "network-vpn"), ("Windows Update", "windowsupdate"), ("About", "about")
     }.Select(s => new Result(s.Item1, "Settings", Kind.Setting, "ms-settings:" + s.Item2, Gear)).ToList();
 
+    private static long _loadedAt = -100000; private static int _loading;
     public static void LoadApps()
     {
-        var t = new Thread(() =>
+        if (Environment.TickCount64 - _loadedAt < 20000 || Interlocked.Exchange(ref _loading, 1) == 1) return;
+        ShellThread.Run(() =>
         {
             try
             {
@@ -65,14 +67,16 @@ internal static class SearchIndex
                 bool first = _apps.Count == 0;
                 _apps = list.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
                 if (first) AppsLoaded?.Invoke();
-                foreach (var a in list) Icons.Get(a.Target); // ready before they are needed
-                if (first) AppsLoaded?.Invoke();
+                Task.Run(() => { foreach (var a in list) Icons.Get(a.Target); if (first) AppsLoaded?.Invoke(); }); // ready before they are needed
             }
             catch (Exception e) { Log.Write("app list", e); }
-        }) { IsBackground = true, Priority = ThreadPriority.BelowNormal };
-        t.SetApartmentState(ApartmentState.STA);
-        t.Start();
+            finally { _loadedAt = Environment.TickCount64; Volatile.Write(ref _loading, 0); }
+        });
     }
+
+    public static List<Result> Apps => _apps;
+    /// <summary>A program by what opens it. Null when it is no longer there.</summary>
+    public static Result? Get(string target) => _apps.FirstOrDefault(a => a.Target.Equals(target, StringComparison.OrdinalIgnoreCase)) ?? (File.Exists(target) ? new Result(AppList.NameOf(target), "", Kind.App, target, target) : null);
 
     /// <summary>Apps whose name begins with a word, such as those of one maker.</summary>
     public static List<Result> Named(string word) => word.Length < 3 ? new() : _apps.Where(a => a.Name.StartsWith(word + " ", StringComparison.CurrentCultureIgnoreCase) || a.Name.Equals(word, StringComparison.CurrentCultureIgnoreCase)).Take(5).ToList();
@@ -98,7 +102,7 @@ internal static class SearchIndex
         var files = FileIndex.Find(query, 6);
 
         var top = list.Count == 0 && ranked.Count > 0 && Rank(ranked[0].Name, query) <= 2 ? ranked[0] : null;
-        if (top != null) list.Add(top.In("Top hit"));
+        if (top != null) list.Add(top.In("Best match"));
         Group("Apps", ranked.Where(r => r.Kind == Kind.App && r != top).Take(top == null ? 5 : 4));
         Group("Settings", ranked.Where(r => r.Kind == Kind.Setting && r != top).Take(3));
         Group("Files", files.Select(f => new Result(Path.GetFileName(f.Path), Where(f.Path), f.Folder ? Kind.Folder : Kind.File, f.Path, f.Path)));

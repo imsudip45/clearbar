@@ -23,6 +23,7 @@ internal sealed class MenuWindow : Window
     private static readonly DispatcherTimer Rest = new() { Interval = TimeSpan.FromMilliseconds(150) };
     private static Action? _rested;
     private static IntPtr _front;
+    private static Native.RECT _screen; // where the menu is
     private static (int, int) _mouse; // where it was when the menu opened: a menu that appears under a resting mouse is no choice
     private static (int, int) Mouse => Native.GetCursorPos(out var p) ? (p.X, p.Y) : default;
 
@@ -58,20 +59,26 @@ internal sealed class MenuWindow : Window
         HwndSource.FromHwnd(h)!.AddHook((IntPtr _, int msg, IntPtr _, IntPtr _, ref bool handled) => { if (msg != 0x21) return IntPtr.Zero; handled = true; return new IntPtr(3); });
     }
 
-    /// <summary>Centred above something.</summary>
+    /// <summary>A menu taken out of its window. For pictures only.</summary>
+    internal static FrameworkElement Picture(IEnumerable<Line> lines) { var w = At(0); w.Fill(lines); Levels[0] = null; w.Content = null; w.Close(); return w._glass; }
+
+    internal static FrameworkElement? From { get; private set; }
+    internal static long ClosedAt { get; private set; }
+    /// <summary>Centred above something, or below its title in the line at the top of the screen.</summary>
     public static void Open(IEnumerable<Line> lines, FrameworkElement at, double gap)
     {
-        Rest.Stop();
+        Rest.Stop(); From = at;
         for (int i = 1; i < Levels.Length; i++) Levels[i]?.Down();
         _front = Native.GetForegroundWindow(); Native.MousePressed(); _mouse = Mouse;
+        Point a = at.PointToScreen(default), b = at.PointToScreen(new Point(at.ActualWidth, at.ActualHeight)); bool below = GetWindow(at) is TopWindow;
+        _screen = Screens.At(new Point((a.X + b.X) / 2, a.Y));
         var w = At(0); w.Fill(lines);
-        var dpi = VisualTreeHelper.GetDpi(at);
-        Point a = at.PointToScreen(default), b = at.PointToScreen(new Point(at.ActualWidth, 0));
-        w.Up((a.X + b.X) / 2 / dpi.DpiScaleX - w.Width / 2, a.Y / dpi.DpiScaleY - gap - w.Height + Air, 0, 12);
+        var dpi = Screens.Bring(w, _screen);
+        w.Up(below ? a.X / dpi.DpiScaleX - Air : (a.X + b.X) / 2 / dpi.DpiScaleX - w.Width / 2, below ? b.Y / dpi.DpiScaleY + 5 - Air : a.Y / dpi.DpiScaleY - gap - w.Height + Air, 0, below ? -8 : 12);
         Watch.Start();
     }
 
-    public static void CloseAll() { Watch.Stop(); Rest.Stop(); foreach (var w in Levels) w?.Down(); }
+    public static void CloseAll() { if (IsOpen) ClosedAt = Environment.TickCount64; Watch.Stop(); Rest.Stop(); foreach (var w in Levels) w?.Down(); }
 
     private void OpenSub(Button row, Line[] lines)
     {
@@ -79,7 +86,8 @@ internal sealed class MenuWindow : Window
         if (w._up && w._from == row) return;
         Levels.ElementAtOrDefault(_level + 2)?.Down();
         w.Release(); w.Fill(lines); w._from = row; row.Tag = "open";
-        var dpi = VisualTreeHelper.GetDpi(this); var screen = Native.PrimaryMonitor();
+        Screens.Bring(w, _screen);
+        var dpi = VisualTreeHelper.GetDpi(this); var screen = _screen;
         double left = _glass.PointToScreen(default).X / dpi.DpiScaleX, right = left + _glass.ActualWidth, top = row.PointToScreen(default).Y / dpi.DpiScaleY;
         bool fits = right + 6 + w.Width - 2 * Air <= screen.Right / dpi.DpiScaleX - 8;
         w.Up(fits ? right + 6 - Air : left - 6 - w.Width + Air, top - 6 - Air, fits ? -12 : 12, 0);
@@ -96,7 +104,7 @@ internal sealed class MenuWindow : Window
 
     private void Up(double x, double y, double dx, double dy)
     {
-        var dpi = VisualTreeHelper.GetDpi(this); var s = Native.PrimaryMonitor();
+        var dpi = VisualTreeHelper.GetDpi(this); var s = _screen;
         x = Math.Clamp(x, s.Left / dpi.DpiScaleX + 8 - Air, Math.Max(s.Left / dpi.DpiScaleX + 8 - Air, s.Right / dpi.DpiScaleX - 8 + Air - Width));
         y = Math.Clamp(y, s.Top / dpi.DpiScaleY + 8 - Air, Math.Max(s.Top / dpi.DpiScaleY + 8 - Air, s.Bottom / dpi.DpiScaleY - 8 + Air - Height));
         _up = true; Left = x; Top = y;

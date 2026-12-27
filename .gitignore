@@ -1,9 +1,10 @@
 # The build, and what clearbar writes beside itself while it runs.
-# app/ holds private things (files.cache lists the names and places of your files): never add it.
+# app/ holds private things (files.list holds the names and places of your files): never add it.
 /app/
 /app-store/
 bin/
 obj/
+/rust/target/
 
 # Editors
 .vs/
@@ -15,3 +16,5 @@ obj/
 # Windows
 Thumbs.db
 desktop.ini
+# The list of file names that search makes
+files.list*

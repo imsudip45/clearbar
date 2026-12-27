@@ -13,12 +13,11 @@ public partial class SearchPanel : PanelWindow
         SearchIndex.AppsLoaded += () => Dispatcher.BeginInvoke(() => { if (IsVisible) Find(); else Prepare(); }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
-    protected override Point Place(Rect island)
-    {
-        var s = SystemParameters.PrimaryScreenHeight;
-        return new Point((SystemParameters.PrimaryScreenWidth - Width) / 2, Math.Max(10, s * 0.17) - Air);
-    }
-    protected override void Opening() { SearchIndex.LoadApps(); FileIndex.Refresh(); if (Query.Text.Length > 0) Query.Text = ""; else Find(); }
+    protected override bool Leans => false;
+    protected override Point Place(Rect island) => new(Screen.Left + (Screen.Width - Width) / 2, Screen.Top + Math.Max(10, Screen.Height * 0.17) - Air);
+    protected override void Opening() { SearchIndex.LoadApps(); FileIndex.Refresh(); if (Query.Text != Begin) Query.Text = Begin; else Find(); Query.CaretIndex = Begin.Length; Begin = ""; }
+    /// <summary>What the next opening starts with.</summary>
+    internal string Begin { get; set; } = "";
     protected override void Warm() => Find();
     protected override void Opened() { Query.Focus(); Keyboard.Focus(Query); }
 
@@ -31,7 +30,7 @@ public partial class SearchPanel : PanelWindow
         Start.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
         Results.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
         bool ready = FileIndex.Count > 0;
-        Speed.Text = ready ? "" : "Indexing…";
+        Speed.Text = ready ? "" : "Preparing search…";
         Foot.Visibility = any || !ready ? Visibility.Visible : Visibility.Collapsed;
         Keys.Text = any ? "↵  Open      Ctrl ↵  Show in folder" : "";
         if (!any)

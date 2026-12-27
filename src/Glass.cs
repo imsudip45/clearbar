@@ -6,7 +6,7 @@ using System.Windows.Media.Imaging;
 
 namespace Clearbar;
 
-/// <summary>A small, blurred copy of the wallpaper on the main screen. The panels show the part that lies behind them.</summary>
+/// <summary>Small, blurred copies of the wallpaper, one for each screen. The panels show the part that lies behind them.</summary>
 internal static class Glass
 {
     [ComImport, Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -37,22 +37,43 @@ internal static class Glass
         bool plain = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1) is 0;
         Light = forced || plain || RenderCapability.Tier >> 16 < 2 || SystemParameters.IsRemoteSession;
     }
-    private static string _loaded = "";
+    private static readonly Dictionary<string, (string Stamp, Native.RECT Place, BitmapSource Image)> Screen = new();
+    /// <summary>The one of the main screen.</summary>
     public static BitmapSource? Image { get; private set; }
     public static event Action? Changed;
+
+    /// <summary>A made-up wallpaper, for pictures.</summary>
+    public static void Sample()
+    {
+        const int w = 240, h = 135; var v = new DrawingVisual();
+        using (var g = v.RenderOpen())
+        {
+            g.DrawRectangle(new LinearGradientBrush(Color.FromRgb(0x2B, 0x3F, 0x8F), Color.FromRgb(0x10, 0x16, 0x33), 70), null, new Rect(0, 0, w, h));
+            foreach (var (x, y, r, c) in new[] { (190.0, 30.0, 90.0, Color.FromRgb(0xB0, 0x6A, 0xD6)), (40.0, 110.0, 80.0, Color.FromRgb(0x2F, 0x9C, 0xB8)) }) g.DrawEllipse(new RadialGradientBrush(Color.FromArgb(0xB0, c.R, c.G, c.B), Color.FromArgb(0, c.R, c.G, c.B)), null, new Point(x, y), r, r);
+        }
+        var t = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32); t.Render(v); t.Freeze(); Image = t; Screen.Clear();
+    }
 
     /// <summary>Reads the wallpaper again if it is a different one. Costs next to nothing when it is not.</summary>
     public static void Refresh()
     {
         try
         {
-            var screen = Native.PrimaryMonitor();
-            var (file, colour, position) = Current(screen);
-            var stamp = $"{file}|{(File.Exists(file) ? File.GetLastWriteTimeUtc(file).Ticks : 0)}|{colour}|{position}|{screen.Width}x{screen.Height}";
-            if (stamp == _loaded) return;
-            _loaded = stamp;
-            Image = Render(file, colour, position, screen.Width / Shrink, screen.Height / Shrink);
-            Changed?.Invoke();
+            var all = Screens.All(); bool other = false;
+            foreach (var gone in Screen.Keys.Except(all.Select(s => s.Name)).ToList()) Screen.Remove(gone);
+            foreach (var (name, screen, first) in all)
+            {
+                if (!first && !Light && LiveGlass.Works) continue; // the live glass needs none; the main one is kept in case it fails
+                var (file, colour, position) = Current(screen);
+                var stamp = $"{file}|{(File.Exists(file) ? File.GetLastWriteTimeUtc(file).Ticks : 0)}|{colour}|{position}|{screen.Left},{screen.Top}|{screen.Width}x{screen.Height}";
+                if (!Screen.TryGetValue(name, out var had) || had.Stamp != stamp)
+                {
+                    Screen[name] = had = (stamp, screen, Render(file, colour, position, screen.Width / Shrink, screen.Height / Shrink));
+                    other = true;
+                }
+                if (first) Image = had.Image;
+            }
+            if (other) Changed?.Invoke();
         }
         catch (Exception e) { Log.Write("wallpaper", e); }
     }
@@ -130,9 +151,10 @@ internal static class Glass
     public static Brush? Behind(FrameworkElement e)
     {
         if (Image == null || PresentationSource.FromVisual(e) == null || e.ActualWidth < 1) return null;
-        var screen = Native.PrimaryMonitor();
         Point a = e.PointToScreen(new Point(0, 0)), b = e.PointToScreen(new Point(e.ActualWidth, e.ActualHeight));
-        var brush = new ImageBrush(Image)
+        var screen = Screens.At(new Point((a.X + b.X) / 2, (a.Y + b.Y) / 2));
+        var image = Screen.Values.Where(s => Screens.Same(s.Place, screen)).Select(s => s.Image).FirstOrDefault(Image);
+        var brush = new ImageBrush(image)
         {
             ViewboxUnits = BrushMappingMode.Absolute, Stretch = Stretch.Fill,
             Viewbox = new Rect((a.X - screen.Left) / Shrink, (a.Y - screen.Top) / Shrink, (b.X - a.X) / Shrink, (b.Y - a.Y) / Shrink)

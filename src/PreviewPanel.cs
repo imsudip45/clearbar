@@ -64,7 +64,8 @@ internal sealed class PreviewPanel : Window
     private readonly DispatcherTimer _wait = new(), _watch = new() { Interval = TimeSpan.FromMilliseconds(70) };
     private readonly List<(Thumbnail Picture, Border Place)> _pictures = new();
     private AppItem? _app, _next;
-    private Rect _icon, _nextIcon; // in pixels
+    private Rect _icon; private FrameworkElement? _nextIcon; // in pixels
+    private Native.RECT _screen;
     private long _left;
 
     public PreviewPanel()
@@ -75,7 +76,7 @@ internal sealed class PreviewPanel : Window
         _glass = new GlassPanel { Radius = new CornerRadius(22), Margin = new Thickness(Air), Padding = new Thickness(7), Content = _row };
         Content = _glass;
         Direct.Make(this, () => _glass, Dismiss);
-        _wait.Tick += (_, _) => { _wait.Stop(); if (_next != null) Open(_next, _nextIcon); };
+        _wait.Tick += (_, _) => { _wait.Stop(); if (_next != null && _nextIcon != null) Open(_next, Pixels(_nextIcon)); };
         _watch.Tick += (_, _) => Watch();
     }
 
@@ -90,7 +91,7 @@ internal sealed class PreviewPanel : Window
     /// <summary>The mouse came to rest on an icon. The first preview waits a moment; the next ones follow at once.</summary>
     public void Hover(AppItem app, FrameworkElement icon)
     {
-        _next = app; _nextIcon = Pixels(icon);
+        _next = app; _nextIcon = icon;
         _wait.Stop();
         if (!app.Running) { if (IsVisible) Dismiss(); return; }
         if (IsVisible && !_closing && _app == app) return;
@@ -151,8 +152,10 @@ internal sealed class PreviewPanel : Window
 
         _glass.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         Width = _glass.DesiredSize.Width; Height = _glass.DesiredSize.Height;
+        var screen = Screens.At(new Point((icon.Left + icon.Right) / 2, icon.Top));
+        if (fresh && !resume || !Screens.Same(screen, _screen)) { _stage?.Blank(); Screens.Bring(this, screen); moved &= Screens.Same(screen, _screen); fresh |= !Screens.Same(screen, _screen); }
+        _screen = screen;
         var scale = VisualTreeHelper.GetDpi(this);
-        var screen = Native.PrimaryMonitor();
         double x = (icon.Left + icon.Right) / 2 / scale.DpiScaleX - Width / 2;
         Left = Math.Clamp(x, screen.Left / scale.DpiScaleX - Air + 8, Math.Max(screen.Left / scale.DpiScaleX - Air + 8, screen.Right / scale.DpiScaleX - Width + Air - 8));
         Top = icon.Top / scale.DpiScaleY - 18 + Air - Height;

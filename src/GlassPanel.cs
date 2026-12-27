@@ -11,6 +11,17 @@ public class GlassPanel : ContentControl
     public static readonly DependencyProperty RadiusProperty = DependencyProperty.Register(nameof(Radius), typeof(CornerRadius), typeof(GlassPanel), new PropertyMetadata(new CornerRadius(22)));
     public CornerRadius Radius { get => (CornerRadius)GetValue(RadiusProperty); set => SetValue(RadiusProperty, value); }
 
+    /// <summary>It lies against the upper edge of the screen: only its lower corners are round.</summary>
+    public bool Hangs { get => _hangs; set { _hangs = value; if (value) BorderThickness = default; } }
+    private bool _hangs; private double Round => Math.Max(Radius.TopLeft, Radius.BottomLeft);
+
+    /// <summary>Without a shadow.</summary>
+    public bool Flat { get; set; }
+
+    /// <summary>Whether the pack in use decorates this piece.</summary>
+    public bool Decorated { get; set; }
+    private void Decorate() { if (GetTemplateChild("PART_Decoration") is Ornament o) { o.Hangs = Hangs; o.Radius = Round; o.Pack = Decorated ? Packs.Now : null; } }
+
     private Border? _fallback; private UIElement? _shadow;
     private LiveGlass? _live; private HwndSource? _source;
 
@@ -24,7 +35,7 @@ public class GlassPanel : ContentControl
         SizeChanged += (_, _) => CutShadow();
     }
 
-    public override void OnApplyTemplate() { _fallback = GetTemplateChild("PART_Glass") as Border; _shadow = GetTemplateChild("PART_Shadow") as UIElement; if (Glass.Light && _shadow != null) _shadow.Visibility = Visibility.Collapsed; CutShadow(); }
+    public override void OnApplyTemplate() { _fallback = GetTemplateChild("PART_Glass") as Border; _shadow = GetTemplateChild("PART_Shadow") as UIElement; if ((Glass.Light || Flat) && _shadow != null) _shadow.Visibility = Visibility.Collapsed; CutShadow(); Decorate(); }
 
     private void Attach()
     {
@@ -34,6 +45,7 @@ public class GlassPanel : ContentControl
         _live = LiveGlass.Create();
         if (_live != null) _source.AddHook(OnHost); else Glass.Changed += Paint;
         Update(); Paint();
+        if (Decorated) { Packs.Changed += Decorate; Decorate(); }
     }
 
     private double _level = 1;
@@ -43,7 +55,7 @@ public class GlassPanel : ContentControl
 
     private void Detach()
     {
-        Glass.Changed -= Paint;
+        Glass.Changed -= Paint; Packs.Changed -= Decorate;
         if (_source is { IsDisposed: false }) _source.RemoveHook(OnHost);
         _live?.Dispose(); _live = null; _source = null;
     }
@@ -55,8 +67,8 @@ public class GlassPanel : ContentControl
     private void CutShadow()
     {
         if (_shadow == null || ActualWidth < 1) return;
-        double r = Radius.TopLeft;
-        var g = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(-80, -80, ActualWidth + 160, ActualHeight + 160)), new RectangleGeometry(new Rect(0, 0, ActualWidth, ActualHeight), r, r));
+        double r = Round, up = Hangs ? r : 0;
+        var g = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Rect(-80, -80, ActualWidth + 160, ActualHeight + 160)), new RectangleGeometry(new Rect(0, -up, ActualWidth, ActualHeight + up), r, r));
         g.Freeze(); _shadow.Clip = g;
     }
 
@@ -82,6 +94,6 @@ public class GlassPanel : ContentControl
         for (DependencyObject? v = this; v is Visual; v = VisualTreeHelper.GetParent(v)) opacity *= VisualTreeHelper.GetOpacity((Visual)v);
         int x = (int)Math.Round(a.X), y = (int)Math.Round(a.Y), w = (int)Math.Round(b.X) - x, h = (int)Math.Round(b.Y) - y;
         if (w < 1 || h < 1) return;
-        _live.Place(_source.Handle, x, y, w, h, (float)(Radius.TopLeft * (b.X - a.X) / ActualWidth), (float)opacity, order);
+        _live.Place(_source.Handle, x, y, w, h, (float)(Round * (b.X - a.X) / ActualWidth), (float)opacity, order, Hangs);
     }
 }

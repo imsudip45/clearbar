@@ -295,7 +295,7 @@ internal static class Tray
         foreach (var i in All)
         {
             var own = choices.Where(c => c.File.Equals(Path.GetFileName(i.Program), StringComparison.OrdinalIgnoreCase)).ToList();
-            i.Promoted = own.Count > 0 && (own.Find(c => c.Id == i.Id) is { File: not null } same ? same.Shown : own.Any(c => c.Shown));
+            i.Promoted = Theme.Now.TrayShown.TryGetValue(TrayFinder.Name(i), out var mine) ? mine : own.Count > 0 && (own.Find(c => c.Id == i.Id) is { File: not null } same ? same.Shown : own.Any(c => c.Shown));
         }
         var seen = All.Where(i => !i.Hidden && i.Image != null).ToList();
         var bar = seen.Where(i => i.Promoted).Take(6).ToList();
@@ -308,6 +308,9 @@ internal static class Tray
             for (int i = 0; i < want.Count; i++) { int at = list.IndexOf(want[i]); if (at < 0) list.Insert(i, want[i]); else if (at != i) list.Move(at, i); }
         }
     }
+
+    /// <summary>Puts an icon on the bar, or into the panel behind the arrow.</summary>
+    public static void Promote(TrayIcon i, bool on) { Theme.Set(p => p.TrayShown[TrayFinder.Name(i)] = on); Arrange(); }
 
     /// <summary>Which icons Windows' own settings show beside the clock (Taskbar, Other system tray icons). Only read.</summary>
     private static List<(string File, uint Id, bool Shown)> Choices()

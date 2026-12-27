@@ -59,6 +59,9 @@ internal sealed unsafe class LiveGlass : IDisposable
         return _interop != IntPtr.Zero;
     }
 
+    /// <summary>Whether this computer has live glass at all.</summary>
+    public static bool Works => Ready();
+
     /// <summary>Null when this Windows cannot do it; the panels then blur the wallpaper themselves.</summary>
     public static LiveGlass? Create()
     {
@@ -85,7 +88,7 @@ internal sealed unsafe class LiveGlass : IDisposable
         catch (Exception e) { Log.Write("live glass", e); g.Dispose(); return null; }
     }
 
-    public void Place(IntPtr above, int x, int y, int w, int h, float radius, float opacity, bool order)
+    public void Place(IntPtr above, int x, int y, int w, int h, float radius, float opacity, bool order, bool hangs = false)
     {
         if (opacity < 0.004f) { Hide(); return; }
         bool sized = w != _w || h != _h || radius != _radius, moved = x != _x || y != _y;
@@ -94,7 +97,7 @@ internal sealed unsafe class LiveGlass : IDisposable
             var size = new V2 { X = w, Y = h }; var r = new V2 { X = radius, Y = radius };
             ((delegate* unmanaged<IntPtr, V2, int>)Slot(_visual, 36))(_visual, size);
             IntPtr clip;
-            Marshal.ThrowExceptionForHR(((delegate* unmanaged<IntPtr, float, float, float, float, V2, V2, V2, V2, IntPtr*, int>)Slot(_compositor7, 10))(_compositor7, 0, 0, w, h, r, r, r, r, &clip));
+            Marshal.ThrowExceptionForHR(((delegate* unmanaged<IntPtr, float, float, float, float, V2, V2, V2, V2, IntPtr*, int>)Slot(_compositor7, 10))(_compositor7, 0, hangs ? -radius : 0, w, h, r, r, r, r, &clip));
             var c = As(clip, IClip); Put(_visual, 15, c); Marshal.Release(c); Marshal.Release(clip);
         }
         if (opacity != _opacity) Fade(opacity);

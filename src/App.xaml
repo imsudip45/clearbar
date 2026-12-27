@@ -14,6 +14,9 @@
     <LinearGradientBrush x:Key="LitEdge" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#9CFFFFFF"/><GradientStop Color="#2EFFFFFF" Offset="0.35"/><GradientStop Color="#1FFFFFFF" Offset="0.7"/><GradientStop Color="#5CFFFFFF" Offset="1"/></LinearGradientBrush>
     <LinearGradientBrush x:Key="Sheen" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#24FFFFFF"/><GradientStop Color="#0AFFFFFF" Offset="0.45"/><GradientStop Color="#00FFFFFF" Offset="1"/></LinearGradientBrush>
 
+    <!-- What the Start button shows; a pack can bring its own -->
+    <Geometry x:Key="StartShapePlain">F1 M4,2 H9 A2,2 0 0 1 11,4 V9 A2,2 0 0 1 9,11 H4 A2,2 0 0 1 2,9 V4 A2,2 0 0 1 4,2 Z M15,2 H20 A2,2 0 0 1 22,4 V9 A2,2 0 0 1 20,11 H15 A2,2 0 0 1 13,9 V4 A2,2 0 0 1 15,2 Z M4,13 H9 A2,2 0 0 1 11,15 V20 A2,2 0 0 1 9,22 H4 A2,2 0 0 1 2,20 V15 A2,2 0 0 1 4,13 Z M15,13 H20 A2,2 0 0 1 22,15 V20 A2,2 0 0 1 20,22 H15 A2,2 0 0 1 13,20 V15 A2,2 0 0 1 15,13 Z</Geometry>
+
     <Style x:Key="Line" TargetType="Path">
       <Setter Property="Width" Value="24"/><Setter Property="Height" Value="24"/>
       <Setter Property="Fill" Value="{Binding (TextElement.Foreground), RelativeSource={RelativeSource Self}}"/>
@@ -21,7 +24,7 @@
     <Style x:Key="Heading" TargetType="TextBlock"><Setter Property="FontFamily" Value="{StaticResource Small}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="{StaticResource Quiet}"/></Style>
 
     <Style TargetType="c:GlassPanel">
-      <Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="Background" Value="{DynamicResource PanelTint}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="Background" Value="{DynamicResource PanelTint}"/><Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="c:GlassPanel">
         <Grid>
           <Grid x:Name="PART_Shadow" IsHitTestVisible="False"><Border CornerRadius="{TemplateBinding Radius}" Background="#000A14"><Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="5" Direction="270" Opacity="0.42" Color="#000A14"/></Border.Effect></Border></Grid>
@@ -29,7 +32,8 @@
           <Border CornerRadius="{TemplateBinding Radius}" Background="{TemplateBinding Background}"/>
           <Border CornerRadius="{TemplateBinding Radius}" Background="{StaticResource Sheen}"/>
           <Border CornerRadius="{TemplateBinding Radius}" Background="{DynamicResource Grain}" IsHitTestVisible="False"/>
-          <Border CornerRadius="{TemplateBinding Radius}" BorderBrush="{StaticResource LitEdge}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+          <c:Ornament x:Name="PART_Decoration"/>
+          <Border CornerRadius="{TemplateBinding Radius}" BorderBrush="{StaticResource LitEdge}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
         </Grid>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
@@ -53,6 +57,18 @@
       </ControlTemplate></Setter.Value></Setter>
     </Style>
 
+    <!-- A word or an icon in the line at the top -->
+    <Style x:Key="TopItem" TargetType="ButtonBase">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="Height" Value="28"/><Setter Property="Padding" Value="10,0"/><Setter Property="Focusable" Value="False"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonBase">
+        <Grid Background="#01000000"><Border CornerRadius="6" Margin="0,2" Background="{TemplateBinding Background}"/><Border x:Name="Lift" CornerRadius="6" Margin="0,2" Background="{StaticResource Hover}" Opacity="0"/><ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.090"/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Lift" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.200"/></Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
     <!-- A tile in quick settings: the round icon lights up when the thing is on. Tag holds the icon. -->
     <Style x:Key="TileButton" TargetType="ToggleButton">
       <Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="Height" Value="68"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
@@ -70,6 +86,26 @@
           <Trigger Property="IsChecked" Value="True"><Setter TargetName="Icon" Property="Fill" Value="{StaticResource OnAccent}"/><Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Lit" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.160"/></Storyboard></BeginStoryboard></Trigger.EnterActions><Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Lit" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.200"/></Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger>
           <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
         </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="TileSmall" TargetType="ToggleButton">
+      <Setter Property="Height" Value="68"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
+        <Grid>
+          <Border CornerRadius="18" Background="{StaticResource Tile}" BorderBrush="{StaticResource Rule}" BorderThickness="1"/><Border x:Name="Lift" CornerRadius="18" Background="{StaticResource Tile}" Opacity="0"/>
+          <Border Width="38" Height="38" CornerRadius="19" Background="{StaticResource Hover}"><Grid><Border x:Name="Lit" CornerRadius="19" Background="{DynamicResource Accent}" Opacity="0"/><Viewbox Width="19"><Path x:Name="Icon" Style="{StaticResource Line}" Data="{TemplateBinding Tag}" Fill="{StaticResource Ink}"/></Viewbox></Grid></Border>
+        </Grid>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Lift" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsChecked" Value="True"><Setter TargetName="Icon" Property="Fill" Value="{StaticResource OnAccent}"/><Setter TargetName="Lit" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <!-- Lies over the round icon of a tile: a press there switches, and one beside it opens the list. -->
+    <Style x:Key="TileSwitch" TargetType="ToggleButton">
+      <Setter Property="Width" Value="54"/><Setter Property="Height" Value="68"/><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
+        <Grid Background="Transparent"><Ellipse x:Name="Ring" Width="44" Height="44" Margin="10,0,0,0" HorizontalAlignment="Left" Stroke="{DynamicResource Accent}" StrokeThickness="2" Opacity="0"/></Grid>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="0.75"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1"/></Trigger></ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
 
@@ -95,6 +131,21 @@
 
     <DataTemplate x:Key="TrayItem"><c:TrayButton Style="{StaticResource Press}" Width="42" Height="42" Margin="2" ToolTip="{Binding Label}" AutomationProperties.Name="{Binding Label}"><Image Source="{Binding Image}" Width="{Binding Size}" Height="{Binding Size}" RenderOptions.BitmapScalingMode="HighQuality"/></c:TrayButton></DataTemplate>
     <ItemsPanelTemplate x:Key="TrayGrid"><UniformGrid Columns="5" VerticalAlignment="Top"/></ItemsPanelTemplate>
+
+    <!-- A thin bar, only where there is more than fits -->
+    <Style TargetType="ScrollBar"><Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+      <Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate><Border Width="4" CornerRadius="2" Background="{StaticResource Quiet}" Opacity="0.45"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track>
+    </ControlTemplate></Setter.Value></Setter></Style>
+
+    <Style x:Key="Field" TargetType="PasswordBox"><Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="CaretBrush" Value="{StaticResource Ink}"/><Setter Property="FontSize" Value="14"/><Setter Property="Height" Value="38"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="PasswordBox"><Border CornerRadius="12" Background="{StaticResource Tile}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" Padding="10,0"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" VerticalScrollBarVisibility="Hidden"/></Border></ControlTemplate></Setter.Value></Setter></Style>
+
+    <!-- On and off -->
+    <Style x:Key="Switch" TargetType="ToggleButton"><Setter Property="Width" Value="44"/><Setter Property="Height" Value="24"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton"><Grid Background="Transparent"><Border CornerRadius="12" Background="{StaticResource Hover}" BorderBrush="{StaticResource Rule}" BorderThickness="1"/><Border x:Name="Lit" CornerRadius="12" Background="{DynamicResource Accent}" Opacity="0"/><Ellipse x:Name="Knob" Width="16" Height="16" Fill="White" HorizontalAlignment="Left" Margin="4,0"><Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform></Ellipse></Grid>
+        <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger><Trigger Property="IsChecked" Value="True"><Setter TargetName="Knob" Property="Fill" Value="{StaticResource OnAccent}"/>
+          <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Lit" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.160"/><DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="RenderTransform.X" To="20" Duration="0:0:0.180"><DoubleAnimation.EasingFunction><CubicEase/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.EnterActions>
+          <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Lit" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.200"/><DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="RenderTransform.X" To="0" Duration="0:0:0.180"><DoubleAnimation.EasingFunction><CubicEase/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
 
     <!-- One line of a menu. Tag is "open" while its submenu shows. -->
     <Style x:Key="MenuRow" TargetType="Button">

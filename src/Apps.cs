@@ -18,14 +18,17 @@ public sealed class AppItem : INotifyPropertyChanged
     public bool Pinned { get; set; }
     public bool Running => Windows.Count > 0;
     public bool Active { get; private set; }
-    public string Label => Running ? $"{Name}, {Windows.Count} open" : Name;
+    /// <summary>The program asks for attention, by flashing a window.</summary>
+    public bool Calls { get; private set; }
+    public bool Call() { if (Active || Calls) return false; Calls = true; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); return true; }
+    public string Label => Calls ? $"{Name}, wants attention" : Running ? $"{Name}, {Windows.Count} open" : Name;
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public void Update(List<IntPtr> windows, IntPtr front)
     {
         bool active = windows.Contains(front);
         if (active == Active && windows.SequenceEqual(Windows)) return;
-        Windows = windows; Active = active;
+        Windows = windows; Active = active; if (active || windows.Count == 0) Calls = false;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
     }
 }
@@ -35,15 +38,23 @@ internal sealed class AppList
 {
     private readonly string _pinFile = Path.Combine(Packaged.Folder, "pins.json");
     private readonly List<string> _pins;
-    private readonly uint _self = (uint)Environment.ProcessId;
+    private static readonly uint Self = (uint)Environment.ProcessId;
     public ObservableCollection<AppItem> Items { get; } = new();
 
-    public AppList() => _pins = LoadPins();
+    public AppList() => _pins = ShellThread.Get(LoadPins);
 
     public void Refresh()
     {
-        var open = new List<(string Target, IntPtr Window)>();
-        Native.EnumWindows((h, _) => { if (IsAppWindow(h) && TargetOf(h) is { } t) open.Add((t, h)); return true; }, IntPtr.Zero);
+        var open = new List<(string Target, IntPtr Window)>(); var known = new Dictionary<IntPtr, (uint, string)>();
+        Native.EnumWindows((h, _) =>
+        {
+            if (!IsAppWindow(h)) return true;
+            Native.GetWindowThreadProcessId(h, out var pid);
+            var t = _known.TryGetValue(h, out var k) && k.Pid == pid ? k.Target : TargetOf(h); // whose window it is never changes
+            if (t != null) { open.Add((t, h)); known[h] = (pid, t); }
+            return true;
+        }, IntPtr.Zero);
+        _known = known;
         var front = Native.GetForegroundWindow();
         var groups = open.GroupBy(o => o.Target, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Select(x => x.Window).OrderBy(x => x).ToList(), StringComparer.OrdinalIgnoreCase);
@@ -55,12 +66,19 @@ internal sealed class AppList
         foreach (var item in Items) item.Update(groups.GetValueOrDefault(item.Key) ?? new(), front);
     }
 
+    private Dictionary<IntPtr, (uint Pid, string Target)> _known = new();
+    /// <summary>Whether it is one of the windows on the bar.</summary>
+    public bool Has(IntPtr window) => _known.ContainsKey(window);
+    public IEnumerable<IntPtr> Known => _known.Keys;
+    /// <summary>The program a window on the bar belongs to.</summary>
+    public string? Of(IntPtr window) => _known.TryGetValue(window, out var k) ? k.Target : null;
+
     private AppItem? Find(string key) => Items.FirstOrDefault(i => i.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
     private void Add(string target, bool pinned)
     {
         if (pinned && !target.StartsWith("shell:") && !File.Exists(target)) return;
-        var item = new AppItem { Key = target, Target = target, Name = NameOf(target), Icon = Icons.Get(target), Pinned = pinned };
+        var item = new AppItem { Key = target, Target = target, Name = NameOf(target), Icon = Icons.Big(target), Pinned = pinned };
         if (pinned) Items.Insert(Items.Count(i => i.Pinned), item); else Items.Add(item);
     }
 
@@ -72,7 +90,15 @@ internal sealed class AppList
         return Icons.Name(target) ?? Path.GetFileNameWithoutExtension(target);
     }
 
-    private bool IsAppWindow(IntPtr h)
+    /// <summary>Whether the program in front on a screen fills all of it, such as a film or a game.</summary>
+    public bool Covered(Native.RECT screen)
+    {
+        bool filled = false;
+        Native.EnumWindows((h, _) => { if (Native.IsIconic(h) || !IsAppWindow(h) || !Screens.Same(Screens.Of(h), screen)) return true; filled = Screens.Fills(h, screen); return false; }, IntPtr.Zero); // from front to back
+        return filled;
+    }
+
+    public static bool IsAppWindow(IntPtr h)
     {
         if (!Native.IsWindowVisible(h)) return false;
         const long tool = 0x80, app = 0x40000, noActivate = 0x08000000;
@@ -82,7 +108,7 @@ internal sealed class AppList
         if (Native.DwmGetWindowAttribute(h, 14, out var cloaked, 4) == 0 && cloaked != 0) return false;
         if (Native.Text(h).Length == 0) return false;
         Native.GetWindowThreadProcessId(h, out var pid);
-        return pid != _self && Native.Class(h) is not ("Progman" or "WorkerW" or "Shell_TrayWnd");
+        return pid != Self && Native.Class(h) is not ("Progman" or "WorkerW" or "Shell_TrayWnd");
     }
 
     private string? TargetOf(IntPtr h)
@@ -105,14 +131,41 @@ internal sealed class AppList
         if (item.Pinned) _pins.RemoveAll(p => p.Equals(item.Key, StringComparison.OrdinalIgnoreCase)); else _pins.Add(item.Key);
         item.Pinned = !item.Pinned;
         Items.Move(Items.IndexOf(item), Items.Count(i => i.Pinned) - (item.Pinned ? 1 : 0));
-        try { File.WriteAllText(_pinFile, JsonSerializer.Serialize(_pins, new JsonSerializerOptions { WriteIndented = true })); } catch (Exception e) { Log.Write("pins", e); }
+        SavePins();
         Refresh();
+    }
+
+    /// <summary>For programs that go by an id, such as those from the Store.</summary>
+    public void Pin(string target) { if (Find(target) is { } item) { if (!item.Pinned) TogglePin(item); return; } _pins.Add(target); SavePins(); Refresh(); }
+
+    private void SavePins() { try { Safely.Write(_pinFile, JsonSerializer.Serialize(_pins, new JsonSerializerOptions { WriteIndented = true })); } catch (Exception e) { Log.Write("pins", e); } }
+
+    /// <summary>A program flashes one of its windows. Gives the program if this is news.</summary>
+    public AppItem? Flash(IntPtr h) => Items.FirstOrDefault(i => i.Windows.Contains(h)) is { } app && app.Call() ? app : null;
+    /// <summary>The program whose window lies in front on a screen.</summary>
+    public AppItem? Front(Native.RECT screen)
+    {
+        IntPtr front = IntPtr.Zero;
+        Native.EnumWindows((h, _) => { if (!_known.ContainsKey(h) || Native.IsIconic(h) || !Screens.Same(Screens.Of(h), screen) || !IsAppWindow(h)) return true; front = h; return false; }, IntPtr.Zero);
+        return front == IntPtr.Zero ? null : Items.FirstOrDefault(i => i.Windows.Contains(front));
+    }
+
+    /// <summary>Puts a pinned program in another place among the pinned ones.</summary>
+    public void Reorder(AppItem item, int to)
+    {
+        int from = Items.IndexOf(item); to = Math.Clamp(to, 0, Items.Count(i => i.Pinned) - 1);
+        if (!item.Pinned || from < 0 || from == to) return;
+        Items.Move(from, to);
+        var order = Items.Where(i => i.Pinned).Select(i => i.Key).ToList();
+        var absent = _pins.Where(p => !order.Contains(p, StringComparer.OrdinalIgnoreCase)).ToList(); // pinned, but not installed at the moment
+        _pins.Clear(); _pins.AddRange(order); _pins.AddRange(absent);
+        SavePins();
     }
 
     /// <summary>Our own pins, or, the first time, the ones on the Windows taskbar.</summary>
     private List<string> LoadPins()
     {
-        try { if (File.Exists(_pinFile)) return JsonSerializer.Deserialize<List<string>>(File.ReadAllText(_pinFile)) ?? new(); }
+        try { if (File.Exists(_pinFile)) return JsonSerializer.Deserialize<List<string>>(File.ReadAllText(_pinFile))?.Where(p => !string.IsNullOrEmpty(p)).ToList() ?? new(); }
         catch (Exception e) { Log.Write("pins", e); }
         var pins = new List<string>();
         try
